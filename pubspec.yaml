@@ -1,0 +1,24 @@
+name: ol1n_telemetry
+description: >-
+  Anonymous, dictionary-checked usage measurement for ol1n Flutter apps. No
+  persistent identifier, no third-party SDK, no dependency beyond the Flutter
+  SDK; speaks the collector protocol v1.
+version: 0.1.0
+homepage: https://github.com/lioilsources/Ol1nTelemetry
+repository: https://github.com/lioilsources/Ol1nTelemetry
+publish_to: none
+
+# The floor is the oldest toolchain any consuming app actually runs in CI:
+# Flutter 3.41.x (Dart 3.11). See README "Verze Dartu a Flutteru".
+environment:
+  sdk: ">=3.11.0 <4.0.0"
+  flutter: ">=3.41.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
