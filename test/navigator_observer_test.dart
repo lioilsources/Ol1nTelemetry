@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ol1n_telemetry/ol1n_telemetry.dart';
 import 'package:ol1n_telemetry/testing.dart';
@@ -42,32 +42,36 @@ void main() {
           observeLifecycle: false,
         ));
     final nav = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(MaterialApp(
-      navigatorKey: nav,
-      navigatorObservers: [observer],
-      initialRoute: '/',
-      onGenerateRoute: (s) => MaterialPageRoute<void>(
-          settings: s, builder: (_) => Text(s.name ?? '')),
+    await tester.pumpWidget(Directionality(
+      textDirection: TextDirection.ltr,
+      child: Navigator(
+        key: nav,
+        observers: [observer],
+        initialRoute: '/',
+        onGenerateRoute: (s) => PageRouteBuilder<void>(
+            settings: s, pageBuilder: (_, _, _) => Text(s.name ?? '')),
+      ),
     ));
     expect(Telemetry.debugScreen, 'home');
 
-    nav.currentState!.pushNamed('/deck/42');
+    unawaited(nav.currentState!.pushNamed('/deck/42'));
     await tester.pumpAndSettle();
     expect(Telemetry.debugScreen, 'deck');
 
-    unawaited(showDialog<void>(
-        context: nav.currentContext!, builder: (_) => const Text('d')));
+    unawaited(showGeneralDialog<void>(
+        context: nav.currentContext!,
+        pageBuilder: (_, _, _) => const Text('d')));
     await tester.pumpAndSettle();
     expect(Telemetry.debugScreen, 'deck');
     nav.currentState!.pop();
     await tester.pumpAndSettle();
     expect(Telemetry.debugScreen, 'deck');
 
-    nav.currentState!.pushNamed('/unknown/route');
+    unawaited(nav.currentState!.pushNamed('/unknown/route'));
     await tester.pumpAndSettle();
     expect(Telemetry.debugScreen, 'other');
 
-    nav.currentState!.pushReplacementNamed('/settings');
+    unawaited(nav.currentState!.pushReplacementNamed('/settings'));
     await tester.pumpAndSettle();
     expect(Telemetry.debugScreen, 'settings');
 

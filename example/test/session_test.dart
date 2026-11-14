@@ -5,6 +5,7 @@
 // prints every event of the session (LogSink). Without the define the build
 // has no sink and the same session records nothing.
 
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ol1n_telemetry/ol1n_telemetry.dart';
