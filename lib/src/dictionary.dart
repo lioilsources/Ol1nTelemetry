@@ -1,7 +1,7 @@
 import 'dart:ui' show Locale;
 
 /// Version of this package. Kept in step with `pubspec.yaml` by a test.
-const kOl1nTelemetryVersion = '0.1.0';
+const kOl1nTelemetryVersion = '0.2.0';
 
 /// The largest whole number a property may carry (protocol v1).
 const kTelemetryMaxInt = 1000000000;
@@ -119,6 +119,47 @@ abstract final class TelemetryBands {
                   : d <= 29
                       ? '7-29'
                       : '30+';
+}
+
+/// Calendar ids for the `day_first` / `week_first` / `month_first` flags of
+/// `app_open`. A day is the device's local calendar day counted from
+/// 1970-01-01; weeks start on Monday (ISO). Pure, so tests pin every edge.
+abstract final class TelemetryCalendar {
+  /// Local calendar day of [t], as days since 1970-01-01.
+  static int day(DateTime t) =>
+      DateTime.utc(t.year, t.month, t.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+
+  /// Monday-based week of a [day]. 1970-01-01 was a Thursday, so day 4
+  /// (Monday 1970-01-05) starts week 1.
+  static int week(int day) => (day + 3) ~/ 7;
+
+  /// Month of a [day], as `year * 12 + month - 1`.
+  static int month(int day) {
+    final d = DateTime.fromMillisecondsSinceEpoch(
+        day * Duration.millisecondsPerDay,
+        isUtc: true);
+    return d.year * 12 + d.month - 1;
+  }
+}
+
+/// The shared LiveOps vocabulary (LIVEOPS plan §6.2), sent by
+/// `ol1n_liveops`: drops, local notifications, review prompt and the main
+/// action of the app. Not core: an app opts in by spreading
+/// [TelemetryDictionary.liveOps] into `events:`, and lists the events in its
+/// `docs/telemetry.md` like any other.
+abstract final class TelemetryLiveOps {
+  /// How a drop was opened.
+  static const via = {'apple_event', 'cpp', 'play_promo', 'notif', 'card', 'web'};
+
+  /// What the user holds; a common property the app adds with [tierProp].
+  static const tiers = {'free', 'pack', 'pass'};
+
+  /// `common: {'tier': TelemetryLiveOps.tierProp}`.
+  static const tierProp = EnumProp(tiers);
+
+  /// Result of the notification permission request.
+  static const optinResults = {'granted', 'denied'};
 }
 
 /// One app's event dictionary: the shared core (plan §6.1, §6.2) plus the
@@ -253,6 +294,9 @@ class TelemetryDictionary {
         'start': const EnumProp({'cold', 'resume'}),
         'session_band_first': const BoolProp(),
         'days_band_first': const BoolProp(),
+        'day_first': const BoolProp(),
+        'week_first': const BoolProp(),
+        'month_first': const BoolProp(),
         'campaign': const CampaignProp(),
       },
       'screen_view': {
@@ -316,6 +360,45 @@ class TelemetryDictionary {
           'secs': _secs,
           ...end,
         },
+      };
+
+  /// The LiveOps events (LIVEOPS plan §6.2) for an app's [coreActions] (its
+  /// main action, e.g. `photo_saved`), [drops] (drop ids as tokens, may be
+  /// empty while the app has none) and [moments] (`happyMoment` names that
+  /// may ask for a review). Spread into `events:`.
+  ///
+  /// - `core_action {action}`: the app's main action happened;
+  /// - `paywall_view {}`: the purchase screen was shown;
+  /// - `review_requested {moment}`: the native review dialog was asked for
+  ///   (the store decides whether it shows);
+  /// - `store_review_link {}`: the user tapped "Rate the app" in settings;
+  /// - with [drops]: `drop_seen {drop}`, `drop_open {drop, via}`;
+  /// - with [notifications]: `notif_optin {result}`, `notif_open {drop}`.
+  static Map<String, Map<String, TelemetryProp>> liveOps({
+    required Set<String> coreActions,
+    Set<String> moments = const {},
+    Set<String> drops = const {},
+    bool notifications = false,
+  }) =>
+      {
+        'core_action': {'action': EnumProp(coreActions)},
+        'paywall_view': const {},
+        if (moments.isNotEmpty)
+          'review_requested': {'moment': EnumProp(moments)},
+        'store_review_link': const {},
+        if (drops.isNotEmpty) ...{
+          'drop_seen': {'drop': EnumProp(drops)},
+          'drop_open': {
+            'drop': EnumProp(drops),
+            'via': const EnumProp(TelemetryLiveOps.via),
+          },
+          if (notifications)
+            'notif_open': {'drop': EnumProp(drops)},
+        },
+        if (notifications)
+          'notif_optin': {
+            'result': const EnumProp(TelemetryLiveOps.optinResults)
+          },
       };
 
   bool isCore(String event) => coreEvents.contains(event);

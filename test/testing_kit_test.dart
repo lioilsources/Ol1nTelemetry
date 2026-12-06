@@ -49,6 +49,9 @@ $extraCommon
 | `start` | enum | `cold`, `resume` |
 | `session_band_first` | bool | |
 | `days_band_first` | bool | |
+| `day_first` | bool | |
+| `week_first` | bool | |
+| `month_first` | bool | |
 | `campaign` | campaign | |
 
 ### `screen_view`
