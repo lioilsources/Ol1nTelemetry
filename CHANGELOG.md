@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0
+
+- `app_open` nese `day_first`, `week_first` a `month_first`: první `app_open`
+  zařízení v místním dni, týdnu (od pondělí) a měsíci. Dávají DAU, WAU a MAU
+  bez identifikátoru. Nový klíč úložiště `telemetry_last_open_day`.
+- `TelemetryCalendar` (den, týden, měsíc jako čísla; čisté funkce).
+- `TelemetryDictionary.liveOps(...)` a `TelemetryLiveOps`: sdílený slovník
+  pro `ol1n_liveops` (`core_action`, `paywall_view`, `review_requested`,
+  `store_review_link`, `drop_seen`, `drop_open`, `notif_optin`, `notif_open`)
+  a společná vlastnost `tier`. Volitelné, appka ho zapíná sama.
+- **Pro appky při přechodu z 0.1.0:** v `docs/telemetry.md` doplnit tři nové
+  řádky do `app_open` (test z testovací sady to jinak nahlásí) a stejné tři
+  vlastnosti do politiky soukromí, pokud vypisuje vlastnosti jednotlivě.
+- Protokol v1 beze změny; příjemce nové vlastnosti přijímá jako booleany.
+
 ## 0.1.0
 
 První verze, vytažená z klienta Kirianu (`feat/telemetry`).

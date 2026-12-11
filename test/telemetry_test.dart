@@ -36,6 +36,23 @@ void main() {
       expect(TelemetryBands.daysSince(0, legacy: true), 'pre');
       expect(TelemetryBands.daysSince(40, legacy: true), 'pre');
     });
+    test('calendar ids: local day, Monday weeks, months', () {
+      int day(int y, int m, int d) => TelemetryCalendar.day(DateTime(y, m, d, 23, 59));
+      expect(TelemetryCalendar.day(DateTime(1970, 1, 1)), 0);
+      expect(TelemetryCalendar.week(day(1970, 1, 4)), 0); // Sunday
+      expect(TelemetryCalendar.week(day(1970, 1, 5)), 1); // Monday
+      // 2026-11-29 is a Sunday, 2026-11-30 a Monday, 2026-12-01 a Tuesday.
+      expect(TelemetryCalendar.week(day(2026, 11, 29)),
+          isNot(TelemetryCalendar.week(day(2026, 11, 30))));
+      expect(TelemetryCalendar.week(day(2026, 11, 30)),
+          TelemetryCalendar.week(day(2026, 12, 1)));
+      expect(TelemetryCalendar.month(day(2026, 11, 30)),
+          isNot(TelemetryCalendar.month(day(2026, 12, 1))));
+      expect(TelemetryCalendar.month(day(2026, 12, 1)),
+          TelemetryCalendar.month(day(2026, 12, 31)));
+      expect(TelemetryCalendar.month(day(2026, 12, 31)),
+          isNot(TelemetryCalendar.month(day(2027, 1, 1))));
+    });
     test('locale ids', () {
       expect(telemetryLocaleId(const Locale('en')), 'en');
       expect(telemetryLocaleId(const Locale('pt', 'PT')), 'pt_PT');
@@ -57,7 +74,15 @@ void main() {
       expect(testDictionary.events.keys,
           containsAll(TelemetryDictionary.coreEvents));
       expect(testDictionary.events['app_open']!.keys,
-          {'start', 'session_band_first', 'days_band_first', 'campaign'});
+          {
+            'start',
+            'session_band_first',
+            'days_band_first',
+            'day_first',
+            'week_first',
+            'month_first',
+            'campaign',
+          });
       expect(testDictionary.events['session_pause']!.keys,
           {'active_secs', 'screen', 'screen_secs', 'cards'});
       expect(testDictionary.events['feature_snapshot']!.keys,
@@ -67,6 +92,42 @@ void main() {
       expect(
           (testDictionary.events['quiz_end']!['result']! as EnumProp).values,
           {'ok', 'cancel', 'error', 'background', 'done'});
+    });
+
+    test('the LiveOps vocabulary', () {
+      final full = TelemetryDictionary.liveOps(
+        coreActions: {'photo_saved'},
+        moments: {'photo_saved'},
+        drops: {'carnival_2027'},
+        notifications: true,
+      );
+      expect(full.keys, {
+        'core_action',
+        'paywall_view',
+        'review_requested',
+        'store_review_link',
+        'drop_seen',
+        'drop_open',
+        'notif_open',
+        'notif_optin',
+      });
+      final bare = TelemetryDictionary.liveOps(coreActions: {'run_finished'});
+      expect(bare.keys, {'core_action', 'paywall_view', 'store_review_link'});
+
+      final d = TelemetryDictionary(
+        appVersion: kTestVersion,
+        languages: {'en'},
+        common: {'tier': TelemetryLiveOps.tierProp},
+        events: full,
+      );
+      expect(d.problems, isEmpty);
+      final base = telemetrySampleProps(d, 'drop_open');
+      expect(d.valid('drop_open', {...base, 'via': 'cpp'}), isTrue);
+      expect(d.valid('drop_open', {...base, 'via': 'email'}), isFalse);
+      expect(
+          d.valid('core_action',
+              {...telemetrySampleProps(d, 'core_action'), 'tier': 'gold'}),
+          isFalse);
     });
 
     test('optional parts appear only when the app names them', () {
@@ -329,6 +390,9 @@ void main() {
         'start': 'cold',
         'session_band_first': true,
         'days_band_first': true,
+        'day_first': true,
+        'week_first': true,
+        'month_first': true,
         'app_version': kTestVersion,
         'platform': 'android', // flutter_test's default target platform
         'lang': 'en',
@@ -369,6 +433,47 @@ void main() {
         '6-10/7-29*', '6-10/7-29', '6-10/7-29', '6-10/30+*', '11+*/30+',
         '11+/30+',
       ]);
+    });
+
+    test('day, week and month firsts: DAU, WAU and MAU without an id',
+        () async {
+      String flags() {
+        final p = h.last('app_open');
+        return [
+          if (p['day_first'] == true) 'D',
+          if (p['week_first'] == true) 'W',
+          if (p['month_first'] == true) 'M',
+        ].join();
+      }
+
+      final seen = <String>[];
+      // Sat 14. 11., again, Sun 15., Mon 16., Mon 30., Tue 1. 12.
+      for (final d in [
+        DateTime(2026, 11, 14, 9),
+        DateTime(2026, 11, 14, 20),
+        DateTime(2026, 11, 15, 9),
+        DateTime(2026, 11, 16, 9),
+        DateTime(2026, 11, 30, 9),
+        DateTime(2026, 12, 1, 9),
+      ]) {
+        h.clock = d;
+        await h.launch();
+        seen.add(flags());
+      }
+      expect(seen, ['DWM', '', 'D', 'DW', 'DW', 'DM']);
+
+      // A resumed session the same day is not a new day.
+      h.advance(const Duration(hours: 1));
+      Telemetry.appPaused();
+      h.advance(const Duration(hours: 1));
+      Telemetry.appResumed();
+      expect(h.last('app_open')['start'], 'resume');
+      expect(flags(), '');
+      // The next morning it is.
+      Telemetry.appPaused();
+      h.advance(const Duration(hours: 20));
+      Telemetry.appResumed();
+      expect(flags(), 'D');
     });
 
     test('more than 30 minutes away starts a new session; less does not',
@@ -447,6 +552,7 @@ void main() {
         'telemetry_legacy',
         'telemetry_sessions',
         'telemetry_days_band',
+        'telemetry_last_open_day',
         'telemetry_features',
         'telemetry_activated',
       });

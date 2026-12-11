@@ -61,6 +61,7 @@ class TelemetryEngine with WidgetsBindingObserver {
   static const kFeatures = 'telemetry_features';
   static const kDaysBand = 'telemetry_days_band';
   static const kTesterDevice = 'telemetry_tester_device';
+  static const kLastOpenDay = 'telemetry_last_open_day';
 
   final String app;
   final TelemetryDictionary dictionary;
@@ -100,6 +101,7 @@ class TelemetryEngine with WidgetsBindingObserver {
   bool _testerDevice = false;
   bool _activated = false;
   String? _lastDaysBand;
+  int? _lastOpenDay;
   String? _campaign;
   final Set<String> _featuresEver = {};
   final Set<String> _featuresSession = {};
@@ -181,6 +183,7 @@ class TelemetryEngine with WidgetsBindingObserver {
       await store.write(kSessions, '$_sessionNumber');
       _activated = await store.read(kActivated) == 'true';
       _lastDaysBand = await store.read(kDaysBand);
+      _lastOpenDay = int.tryParse(await store.read(kLastOpenDay) ?? '');
       final f = await store.read(kFeatures);
       if (f != null && f.isNotEmpty) {
         _featuresEver.addAll(f.split(',').where(dictionary.features.contains));
@@ -373,10 +376,22 @@ class TelemetryEngine with WidgetsBindingObserver {
       _lastDaysBand = days;
       _write(kDaysBand, days);
     }
+    final today = _day(at);
+    final last = _lastOpenDay;
+    final dayFirst = last == null || last != today;
+    final weekFirst = last == null || TelemetryCalendar.week(last) != TelemetryCalendar.week(today);
+    final monthFirst = last == null || TelemetryCalendar.month(last) != TelemetryCalendar.month(today);
+    if (dayFirst) {
+      _lastOpenDay = today;
+      _write(kLastOpenDay, '$today');
+    }
     final props = <String, Object>{
       'start': _sessionStart,
       'session_band_first': sessionBandFirst,
       'days_band_first': daysBandFirst,
+      'day_first': dayFirst,
+      'week_first': weekFirst,
+      'month_first': monthFirst,
     };
     final c = _campaign;
     if (c != null && _sessionStart == 'cold' && _sessionNumber == 1) {
@@ -685,9 +700,7 @@ class TelemetryEngine with WidgetsBindingObserver {
     }
   }
 
-  static int _day(DateTime t) =>
-      DateTime.utc(t.year, t.month, t.day).millisecondsSinceEpoch ~/
-      Duration.millisecondsPerDay;
+  static int _day(DateTime t) => TelemetryCalendar.day(t);
 
   static String _newId() {
     final r = Random.secure();

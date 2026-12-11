@@ -34,7 +34,7 @@ dependencies:
   ol1n_telemetry:
     git:
       url: https://github.com/lioilsources/Ol1nTelemetry.git
-      ref: v0.1.0
+      ref: v0.2.0
 ```
 
 Vždy s `ref` na tag. Při vývoji vedle balíčku:
@@ -213,6 +213,12 @@ Další veřejné typy: `TelemetryDictionary`, `TelemetryProp` (`IntProp`,
 - `session_band_first` / `days_band_first`: první relace instalace v daném
   pásmu. Dají přesné počty instalací, které došly k 2., 3., 6. a 11. relaci a ke
   dni 1, 2, 7 a 30, bez jakéhokoli ID.
+- `day_first` / `week_first` / `month_first`: první `app_open` zařízení v
+  místním kalendářním dni, v týdnu od pondělí a v měsíci. Počet `app_open`
+  s příznakem za den, týden a měsíc je DAU, WAU a MAU, opět bez ID. Klient si
+  pamatuje jen den posledního `app_open` (`telemetry_last_open_day`). Relace
+  ve vypnutém nebo utlumeném stavu se nepočítá, takže první *odeslaný*
+  `app_open` dne má `day_first: true`.
 - `days_band: pre` a `first_session: false` pro toho, kdo appku používal před
   zavedením měření (`hadDataBefore`).
 - `feature_snapshot` po `app_open` 3., 6. a 11. relace: `f_<funkce>` ano/ne
@@ -252,7 +258,7 @@ Jádro (§6.1, §6.2 plánu):
 
 | Událost | Vlastnosti | Kdy existuje |
 |---|---|---|
-| `app_open` | `start` (`cold`/`resume`), `session_band_first`, `days_band_first`, `campaign` (volitelně) | vždy |
+| `app_open` | `start` (`cold`/`resume`), `session_band_first`, `days_band_first`, `day_first`, `week_first`, `month_first`, `campaign` (volitelně) | vždy |
 | `screen_view` | `screen`, `prev` | vždy |
 | `screen_leave` | `screen`, `secs`, `actions` | vždy |
 | `session_pause` | `active_secs`, `screen`, `screen_secs` + `sessionPause` | vždy |
@@ -270,6 +276,43 @@ Společné vlastnosti jádra: `app_version`, `platform` (`ios`, `android`,
 Pravidla pro události appky (plán §6.3): snake_case `objekt_sloveso`; tok je
 `<x>_start` / `<x>_end`; do začátku nejvýš 15 událostí nad jádro; slovník se
 mění nejvýš jednou na vydání a každá změna je změna politiky soukromí.
+
+### LiveOps (od 0.2.0)
+
+Sdílený slovník pro balíček `ol1n_liveops` (plán LIVEOPS §6.2: dropy,
+lokální notifikace, žádost o hodnocení, hlavní akce appky). Není to jádro:
+appka ho zapne rozprostřením do `events:` a v `docs/telemetry.md` ho vypíše
+jako jakékoli jiné události. `ol1n_liveops` sám nic neposílá, volá
+`Telemetry.track`.
+
+```dart
+final appDictionary = TelemetryDictionary(
+  // ...
+  common: {'tier': TelemetryLiveOps.tierProp},     // free | pack | pass
+  events: {
+    ...TelemetryDictionary.liveOps(
+      coreActions: {'photo_saved'},
+      moments: {'photo_saved'},                    // happyMoment(...)
+      drops: {'carnival_2027'},                    // id dropů jako výčet
+      notifications: true,
+    ),
+  },
+);
+```
+
+| Událost | Vlastnosti | Kdy existuje |
+|---|---|---|
+| `core_action` | `action` (výčet `coreActions`) | vždy |
+| `paywall_view` | — | vždy |
+| `store_review_link` | — (klepnutí na „Ohodnotit“ v Nastavení) | vždy |
+| `review_requested` | `moment` | s `moments` |
+| `drop_seen` | `drop` | s `drops` |
+| `drop_open` | `drop`, `via` (`apple_event`, `cpp`, `play_promo`, `notif`, `card`, `web`) | s `drops` |
+| `notif_optin` | `result` (`granted`, `denied`) | s `notifications` |
+| `notif_open` | `drop` | s `drops` a `notifications` |
+
+Nákupní cestu dál měří tok `purchase_start` / `purchase_end`
+(`TelemetryDictionary.flow('purchase', ...)`) a `locked_tap`.
 
 ### `docs/telemetry.md` v appce
 

@@ -49,6 +49,9 @@ Cold start, or a new session after more than 30 minutes in the background.
 | `start` | enum | `cold`, `resume` |
 | `session_band_first` | bool | the first session of this install in its `session_band` |
 | `days_band_first` | bool | the first session of this install in its `days_band` |
+| `day_first` | bool | the first `app_open` on this device in its local calendar day (DAU) |
+| `week_first` | bool | the first `app_open` on this device in its Monday-based week (WAU) |
+| `month_first` | bool | the first `app_open` on this device in its calendar month (MAU) |
 | `campaign` | campaign | optional; QR campaign of a new install, `^[a-z0-9-]{1,24}$` |
 
 ### `screen_view`
