@@ -3,7 +3,7 @@ description: >-
   Anonymous, dictionary-checked usage measurement for ol1n Flutter apps. No
   persistent identifier, no third-party SDK, no dependency beyond the Flutter
   SDK; speaks the collector protocol v1.
-version: 0.2.0
+version: 0.3.0
 homepage: https://github.com/lioilsources/Ol1nTelemetry
 repository: https://github.com/lioilsources/Ol1nTelemetry
 publish_to: none

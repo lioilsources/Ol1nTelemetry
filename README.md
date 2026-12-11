@@ -34,7 +34,7 @@ dependencies:
   ol1n_telemetry:
     git:
       url: https://github.com/lioilsources/Ol1nTelemetry.git
-      ref: v0.2.0
+      ref: v0.3.0
 ```
 
 Vždy s `ref` na tag. Při vývoji vedle balíčku:
@@ -219,6 +219,11 @@ Další veřejné typy: `TelemetryDictionary`, `TelemetryProp` (`IntProp`,
   pamatuje jen den posledního `app_open` (`telemetry_last_open_day`). Relace
   ve vypnutém nebo utlumeném stavu se nepočítá, takže první *odeslaný*
   `app_open` dne má `day_first: true`.
+- `install_week` / `day_index` (od 0.3.0): jen v `app_open` s `day_first: true`.
+  `install_week` je týden prvního spuštění s měřením (`TelemetryCalendar.week`,
+  pondělí = `TelemetryCalendar.monday`), `day_index` počet dní od něj (strop
+  400). Retence D*n* kohorty W = počet `app_open` s (W, n) / počet s (W, 0),
+  bez ID. Chybí u `days_band: pre` (skutečný den instalace neznáme).
 - `days_band: pre` a `first_session: false` pro toho, kdo appku používal před
   zavedením měření (`hadDataBefore`).
 - `feature_snapshot` po `app_open` 3., 6. a 11. relace: `f_<funkce>` ano/ne
@@ -241,7 +246,7 @@ Další veřejné typy: `TelemetryDictionary`, `TelemetryProp` (`IntProp`,
 
 | Typ | Hodnota |
 |---|---|
-| `IntProp([max = 1000000000])` | celé číslo `0..max` |
+| `IntProp([max = 1000000000])` | celé číslo `0..max`; `IntProp.optional` smí chybět |
 | `BoolProp()` | ano/ne |
 | `EnumProp({...})` | jedna hodnota z uzavřeného seznamu, `^[A-Za-z0-9_.+-]{1,40}$` |
 | `CampaignProp()` | jen `app_open.campaign` v jádru |
@@ -258,7 +263,7 @@ Jádro (§6.1, §6.2 plánu):
 
 | Událost | Vlastnosti | Kdy existuje |
 |---|---|---|
-| `app_open` | `start` (`cold`/`resume`), `session_band_first`, `days_band_first`, `day_first`, `week_first`, `month_first`, `campaign` (volitelně) | vždy |
+| `app_open` | `start` (`cold`/`resume`), `session_band_first`, `days_band_first`, `day_first`, `week_first`, `month_first`, `install_week` a `day_index` (jen s `day_first`), `campaign` (volitelně) | vždy |
 | `screen_view` | `screen`, `prev` | vždy |
 | `screen_leave` | `screen`, `secs`, `actions` | vždy |
 | `session_pause` | `active_secs`, `screen`, `screen_secs` + `sessionPause` | vždy |

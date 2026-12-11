@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0
+
+- `app_open` s `day_first: true` nese kohortu: `install_week` (týden prvního
+  spuštění s měřením, `TelemetryCalendar.week`) a `day_index` (dny od něj,
+  strop 400). Dává retenci D*n* po týdenních kohortách bez identifikátoru
+  (LIVEOPS D10). U instalací starších než měření (`days_band: pre`) chybí.
+- `IntProp.optional`, `TelemetryCalendar.monday`.
+- **Pro appky při přechodu z 0.2.0:** v `docs/telemetry.md` doplnit do
+  `app_open` řádky `install_week` a `day_index` (test z testovací sady to
+  jinak nahlásí) a totéž do politiky soukromí, pokud vypisuje vlastnosti.
+- Protokol v1 beze změny.
+
 ## 0.2.0
 
 - `app_open` nese `day_first`, `week_first` a `month_first`: první `app_open`
