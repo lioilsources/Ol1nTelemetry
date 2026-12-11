@@ -393,6 +393,13 @@ class TelemetryEngine with WidgetsBindingObserver {
       'week_first': weekFirst,
       'month_first': monthFirst,
     };
+    // Cohort (LIVEOPS D10): once a day, and never for installs that predate
+    // measuring, whose real install day is unknown.
+    if (dayFirst && !_legacy) {
+      props['install_week'] = TelemetryCalendar.week(_installDay);
+      props['day_index'] =
+          (today - _installDay).clamp(0, kTelemetryMaxDayIndex);
+    }
     final c = _campaign;
     if (c != null && _sessionStart == 'cold' && _sessionNumber == 1) {
       props['campaign'] = c;

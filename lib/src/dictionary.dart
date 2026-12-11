@@ -1,7 +1,7 @@
 import 'dart:ui' show Locale;
 
 /// Version of this package. Kept in step with `pubspec.yaml` by a test.
-const kOl1nTelemetryVersion = '0.2.0';
+const kOl1nTelemetryVersion = '0.3.0';
 
 /// The largest whole number a property may carry (protocol v1).
 const kTelemetryMaxInt = 1000000000;
@@ -18,6 +18,12 @@ final kTelemetryToken = RegExp(r'^[A-Za-z0-9_.+-]{1,40}$');
 /// The only value that comes from outside the app (install referrer, §6.4).
 final kTelemetryCampaign = RegExp(r'^[a-z0-9-]{1,24}$');
 
+/// `app_open.day_index` stops here: day 400 and later all read 400.
+const kTelemetryMaxDayIndex = 400;
+
+/// Largest `app_open.install_week` ([TelemetryCalendar.week]; year ~2160).
+const kTelemetryMaxWeek = 10000;
+
 /// At most this many properties per event, common ones included.
 const kTelemetryMaxProps = 32;
 
@@ -28,7 +34,7 @@ sealed class TelemetryProp {
 
   bool accepts(Object? value);
 
-  /// A property that may be left out (only [CampaignProp]).
+  /// A property that may be left out ([CampaignProp], [IntProp.optional]).
   bool get optional => false;
 
   /// The type column in `docs/telemetry.md`.
@@ -38,7 +44,13 @@ sealed class TelemetryProp {
 /// A whole number in `0..max`.
 final class IntProp extends TelemetryProp {
   final int max;
-  const IntProp([this.max = kTelemetryMaxInt]);
+  const IntProp([this.max = kTelemetryMaxInt]) : optional = false;
+
+  /// May be left out of the event (the cohort of the core `app_open`).
+  const IntProp.optional([this.max = kTelemetryMaxInt]) : optional = true;
+
+  @override
+  final bool optional;
 
   @override
   bool accepts(Object? value) => value is int && value >= 0 && value <= max;
@@ -133,6 +145,11 @@ abstract final class TelemetryCalendar {
   /// Monday-based week of a [day]. 1970-01-01 was a Thursday, so day 4
   /// (Monday 1970-01-05) starts week 1.
   static int week(int day) => (day + 3) ~/ 7;
+
+  /// The Monday that starts [week], as a UTC date. Inverse of [week].
+  static DateTime monday(int week) => DateTime.fromMillisecondsSinceEpoch(
+      (week * 7 - 3) * Duration.millisecondsPerDay,
+      isUtc: true);
 
   /// Month of a [day], as `year * 12 + month - 1`.
   static int month(int day) {
@@ -297,6 +314,8 @@ class TelemetryDictionary {
         'day_first': const BoolProp(),
         'week_first': const BoolProp(),
         'month_first': const BoolProp(),
+        'install_week': const IntProp.optional(kTelemetryMaxWeek),
+        'day_index': const IntProp.optional(kTelemetryMaxDayIndex),
         'campaign': const CampaignProp(),
       },
       'screen_view': {

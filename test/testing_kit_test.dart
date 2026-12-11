@@ -52,6 +52,8 @@ $extraCommon
 | `day_first` | bool | |
 | `week_first` | bool | |
 | `month_first` | bool | |
+| `install_week` | int | |
+| `day_index` | int | |
 | `campaign` | campaign | |
 
 ### `screen_view`
