@@ -41,6 +41,9 @@ void main() {
       expect(TelemetryCalendar.day(DateTime(1970, 1, 1)), 0);
       expect(TelemetryCalendar.week(day(1970, 1, 4)), 0); // Sunday
       expect(TelemetryCalendar.week(day(1970, 1, 5)), 1); // Monday
+      expect(TelemetryCalendar.monday(1), DateTime.utc(1970, 1, 5));
+      expect(TelemetryCalendar.monday(TelemetryCalendar.week(day(2026, 12, 6))),
+          DateTime.utc(2026, 11, 30)); // Sunday belongs to the week before
       // 2026-11-29 is a Sunday, 2026-11-30 a Monday, 2026-12-01 a Tuesday.
       expect(TelemetryCalendar.week(day(2026, 11, 29)),
           isNot(TelemetryCalendar.week(day(2026, 11, 30))));
@@ -81,6 +84,8 @@ void main() {
             'day_first',
             'week_first',
             'month_first',
+            'install_week',
+            'day_index',
             'campaign',
           });
       expect(testDictionary.events['session_pause']!.keys,
@@ -393,6 +398,8 @@ void main() {
         'day_first': true,
         'week_first': true,
         'month_first': true,
+        'install_week': TelemetryCalendar.week(TelemetryCalendar.day(h.clock)),
+        'day_index': 0,
         'app_version': kTestVersion,
         'platform': 'android', // flutter_test's default target platform
         'lang': 'en',
@@ -433,6 +440,34 @@ void main() {
         '6-10/7-29*', '6-10/7-29', '6-10/7-29', '6-10/30+*', '11+*/30+',
         '11+/30+',
       ]);
+    });
+
+    test('cohort rides on the first app_open of each day only', () async {
+      h.clock = DateTime(2026, 11, 14, 9); // Saturday
+      await h.launch();
+      final week = h.last('app_open')['install_week'];
+      expect(TelemetryCalendar.monday(week as int), DateTime.utc(2026, 11, 9));
+      final seen = <String>[];
+      for (final d in [
+        DateTime(2026, 11, 14, 20),
+        DateTime(2026, 11, 15, 9),
+        DateTime(2026, 11, 21, 9),
+        DateTime(2028, 1, 1, 9),
+      ]) {
+        h.clock = d;
+        await h.launch();
+        final p = h.last('app_open');
+        expect(p['install_week'], p.containsKey('day_index') ? week : isNull);
+        seen.add('${p['day_index'] ?? '-'}');
+      }
+      expect(seen, ['-', '1', '7', '400']);
+    });
+
+    test('no cohort for installs that predate measuring', () async {
+      h.hadData = true;
+      await h.launch();
+      expect(h.last('app_open').containsKey('install_week'), isFalse);
+      expect(h.last('app_open').containsKey('day_index'), isFalse);
     });
 
     test('day, week and month firsts: DAU, WAU and MAU without an id',

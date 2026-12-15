@@ -257,7 +257,8 @@ String telemetryDocSkeleton(TelemetryDictionary d) {
     for (final MapEntry(:key, :value) in props.entries) {
       final values = switch (value) {
         EnumProp(:final values) => values.map((v) => '`$v`').join(', '),
-        IntProp(:final max) => '0–$max',
+        IntProp(:final max, :final optional) =>
+          optional ? 'optional, 0–$max' : '0–$max',
         BoolProp() => 'yes/no',
         CampaignProp() => 'optional, `^[a-z0-9-]{1,24}\$`',
       };

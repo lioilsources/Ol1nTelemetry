@@ -52,6 +52,8 @@ Cold start, or a new session after more than 30 minutes in the background.
 | `day_first` | bool | the first `app_open` on this device in its local calendar day (DAU) |
 | `week_first` | bool | the first `app_open` on this device in its Monday-based week (WAU) |
 | `month_first` | bool | the first `app_open` on this device in its calendar month (MAU) |
+| `install_week` | int | optional, only with `day_first: true`; the Monday-based week of the first measured launch |
+| `day_index` | int | optional, only with `day_first: true`; days since the first measured launch, capped at 400 |
 | `campaign` | campaign | optional; QR campaign of a new install, `^[a-z0-9-]{1,24}$` |
 
 ### `screen_view`
