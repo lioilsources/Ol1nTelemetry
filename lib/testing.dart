@@ -209,7 +209,9 @@ void _exercise(TelemetryDictionary d) {
 
 /// The app's code under [libDir] names its events literally in
 /// `Telemetry.track('…'` and `Telemetry.flow('…'`, sends only dictionary
-/// events, and sends every app event of the dictionary somewhere.
+/// events, and sends every app event of the dictionary somewhere. LiveOps
+/// events ([TelemetryLiveOps.packageEvents]) are sent by `ol1n_liveops`, so
+/// they need no call in `lib/`.
 List<String> telemetryTrackCallProblems(TelemetryDictionary d,
     {String libDir = 'lib'}) {
   final out = <String>[];
@@ -236,7 +238,8 @@ List<String> telemetryTrackCallProblems(TelemetryDictionary d,
   }
   final unknown = sent.difference(d.events.keys.toSet());
   if (unknown.isNotEmpty) out.add('not in the dictionary: ${unknown.join(', ')}');
-  final unused = d.appEvents.difference(sent);
+  final unused =
+      d.appEvents.difference(sent).difference(TelemetryLiveOps.packageEvents);
   if (unused.isNotEmpty) out.add('never sent: ${unused.join(', ')}');
   return out;
 }
