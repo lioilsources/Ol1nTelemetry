@@ -146,6 +146,21 @@ void f(String name) {
       expect(p, contains('not in the dictionary: teleport'));
       expect(p, contains(contains('never sent: deck_open')));
     });
+
+    test('LiveOps events need no call in lib (ol1n_liveops sends them)', () {
+      final d = TelemetryDictionary(
+        appVersion: '1.0.0',
+        languages: {'cs'},
+        screens: {'home'},
+        events: {
+          'deck_open': {'deck': const EnumProp({'animals'})},
+          ...TelemetryDictionary.liveOps(
+              coreActions: {'deck_done'}, moments: {'deck_done'}),
+        },
+      );
+      write("void f() { Telemetry.track('deck_open', {'deck': 'animals'}); }");
+      expect(telemetryTrackCallProblems(d, libDir: dir.path), isEmpty);
+    });
   });
 
   test('FakeSink records batches', () async {

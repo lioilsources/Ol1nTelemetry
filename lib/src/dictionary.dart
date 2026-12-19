@@ -1,7 +1,7 @@
 import 'dart:ui' show Locale;
 
 /// Version of this package. Kept in step with `pubspec.yaml` by a test.
-const kOl1nTelemetryVersion = '0.3.0';
+const kOl1nTelemetryVersion = '0.3.1';
 
 /// The largest whole number a property may carry (protocol v1).
 const kTelemetryMaxInt = 1000000000;
@@ -177,6 +177,20 @@ abstract final class TelemetryLiveOps {
 
   /// Result of the notification permission request.
   static const optinResults = {'granted', 'denied'};
+
+  /// Events of [TelemetryDictionary.liveOps] that the `ol1n_liveops` package
+  /// sends through the app's `meter`, not the app's own code. The track-call
+  /// check of the testing kit does not expect them in `lib/`.
+  static const packageEvents = {
+    'core_action',
+    'paywall_view',
+    'review_requested',
+    'store_review_link',
+    'drop_seen',
+    'drop_open',
+    'notif_optin',
+    'notif_open',
+  };
 }
 
 /// One app's event dictionary: the shared core (plan §6.1, §6.2) plus the

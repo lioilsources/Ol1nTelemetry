@@ -34,7 +34,7 @@ dependencies:
   ol1n_telemetry:
     git:
       url: https://github.com/lioilsources/Ol1nTelemetry.git
-      ref: v0.3.0
+      ref: v0.3.1
 ```
 
 Vždy s `ref` na tag. Při vývoji vedle balíčku:

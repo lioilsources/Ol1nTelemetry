@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+- `telemetryTrackCallProblems` nehlásí události LiveOps (`core_action`,
+  `review_requested`, `store_review_link`…) jako „never sent“: posílá je
+  balíček `ol1n_liveops` přes `meter`, ne kód appky v `lib/`. Seznam je v
+  `TelemetryLiveOps.packageEvents`.
+
 ## 0.3.0
 
 - `app_open` s `day_first: true` nese kohortu: `install_week` (týden prvního
