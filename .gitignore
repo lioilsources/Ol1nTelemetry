@@ -7,3 +7,15 @@ pubspec.lock
 .idea/
 *.iml
 .DS_Store
+# devconv:start
+.env
+.env.*
+!.env.example
+*.p8
+*.p12
+*.jks
+key.properties
+.claude/settings.local.json
+CLAUDE.local.md
+lib/**/secrets.dart
+# devconv:end
